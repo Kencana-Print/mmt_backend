@@ -140,7 +140,8 @@ const getMaklonMonitoring = async (startDate, endDate) => {
       0 AS mx01, 0 AS mx02, 0 AS mx03, 0 AS mx04, 0 AS mx05,
       0 AS sb01, 0 AS sb02, 0 AS sb03, 0 AS sb04, 0 AS sb05,
       0 AS rtr,
-      0 AS cetak_luarx
+      0 AS cetak_luarx,
+      0 AS finishing_luar
     FROM tmaklon_hdr h
     LEFT JOIN (
       SELECT d.mkld_mkl_nomor,
@@ -351,20 +352,21 @@ exports.getMonitoringData = async (cbJenisIndex, startDate, endDate) => {
             spk_jumlah, spk_jumlah_kirim, spk_pjahit, spk_mjahit,
 
             spk_jumlah - spk_jumlah_kirim AS krg_kirim,
-            spk_jumlah - IFNULL(gg.jseaming, 0) AS krg_Seaming,
-            spk_jumlah - IFNULL(gg.jmataayam, 0) AS krg_mataayam,
-            spk_jumlah - IFNULL(jht.jjahit, 0) AS krg_Jahit,
-            spk_jumlah - IFNULL(gg.jcoly, 0) AS krg_coly,
+            GREATEST(0, spk_jumlah - IFNULL(gg.jseaming, 0) - IFNULL(bpb.finishing_luar, 0)) AS krg_Seaming,
+            GREATEST(0, spk_jumlah - IFNULL(gg.jmataayam, 0) - IFNULL(bpb.finishing_luar, 0)) AS krg_mataayam,
+            GREATEST(0, spk_jumlah - IFNULL(jht.jjahit, 0) - IFNULL(bpb.finishing_luar, 0)) AS krg_Jahit,
+            GREATEST(0, spk_jumlah - IFNULL(gg.jcoly, 0) - IFNULL(bpb.finishing_luar, 0)) AS krg_coly,
             IFNULL(gg.jseaming, 0) AS jseaming,
             IFNULL(gg.jmataayam, 0) AS jmataayam,
             IFNULL(jht.jjahit, 0) AS jjahit,
+            IFNULL(bpb.finishing_luar, 0) AS finishing_luar,
             
             spk_jumlah - IF(spk_jumlah < ${fieldJmlCetak}, spk_jumlah, ${fieldJmlCetak}) - IFNULL(h.cetak_luarx, 0) AS krg_Cetak,
             ${fieldKrgMutasiP04},
 
             (spk_jumlah - spk_jumlah_kirim) * spk_panjang * IF(spk_divisi=5, IFNULL(spk_lebar, 0), 1) AS krg_kirim_meter,
             (spk_jumlah - IF(spk_jumlah < ${fieldJmlCetak}, spk_jumlah, ${fieldJmlCetak}) - IFNULL(h.cetak_luarx, 0)) * spk_panjang * IFNULL(spk_lebar, 0) AS krg_Cetak_meter,
-            (spk_jumlah - IFNULL(gg.jcoly, 0)) * spk_panjang * IFNULL(spk_lebar, 0) AS krg_coly_meter,
+            GREATEST(0, spk_jumlah - IFNULL(gg.jcoly, 0) - IFNULL(bpb.finishing_luar, 0)) * spk_panjang * IFNULL(spk_lebar, 0) AS krg_coly_meter,
 
             ${selectMesinFields},
             IFNULL(h.cetak_luarx, 0) AS cetak_luarx
@@ -377,8 +379,16 @@ exports.getMonitoringData = async (cbJenisIndex, startDate, endDate) => {
         
         LEFT JOIN (
             SELECT poe_spk_nomor poe_Spk, SUM(IFNULL(poe_jumlah, 0)) cetak_luarx 
-            FROM tpoexternal_hdr WHERE poe_cab='P05' GROUP BY 1
+            FROM tpoexternal_hdr GROUP BY 1
         ) h ON h.poe_spk = spk_nomor
+
+        LEFT JOIN (
+            SELECT COALESCE(NULLIF(TRIM(b.bpe_spk_nomor), ''), p.poe_spk_nomor) AS bpb_spk,
+                   SUM(IFNULL(b.bpe_finishing, 0)) AS finishing_luar
+            FROM tbpbpoexternal_hdr b
+            LEFT JOIN tpoexternal_hdr p ON p.poe_nomor = b.bpe_po
+            GROUP BY COALESCE(NULLIF(TRIM(b.bpe_spk_nomor), ''), p.poe_spk_nomor)
+        ) bpb ON bpb.bpb_spk = spk_nomor
 
         ${joinLhkCetak}
         ${joinMutasiP04}
