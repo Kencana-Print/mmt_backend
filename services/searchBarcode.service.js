@@ -14,8 +14,16 @@ const throwDbError = (message, error) => {
  * Fungsi ini digunakan untuk melihat detail barang secara real-time 
  * tanpa harus membuat sesi stok opname terlebih dahulu.
  */
-exports.findBarcodeDetail = async (barcode) => {
+exports.findBarcodeDetail = async (barcode, gdgKode) => {
     try {
+        let gdgFilter = "";
+        let params = [barcode];
+
+        if (gdgKode) {
+            gdgFilter = " AND m.mst_gdg_kode = ? ";
+            params.push(gdgKode);
+        }
+
         const sql = `
             SELECT 
                 m.mst_barcode AS Barcode,
@@ -32,7 +40,7 @@ exports.findBarcodeDetail = async (barcode) => {
                 'AVAILABLE' AS status_aktif
             FROM tmasterstok_mmt m
             LEFT JOIN tbarang_mmt b ON m.mst_brg_kode = b.brg_kode
-            WHERE m.mst_barcode = ?
+            WHERE m.mst_barcode = ? ${gdgFilter}
             GROUP BY 
                 m.mst_barcode, 
                 m.mst_brg_kode, 
@@ -43,7 +51,7 @@ exports.findBarcodeDetail = async (barcode) => {
             LIMIT 1;
         `;
 
-        const [results] = await pool.query(sql, [barcode]);
+        const [results] = await pool.query(sql, params);
 
         // Mengembalikan null jika barcode tidak ditemukan atau stok sudah 0
         return results[0] || null;
