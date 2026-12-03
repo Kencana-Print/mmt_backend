@@ -35,12 +35,13 @@ const requireAdmin = (req, res, next) => {
   next();
 };
 
-// Browse, detail, print, lookup (Admin only during migration)
-router.use(verifyToken, requireAdmin);
-router.get('/browse', controller.getBrowse);
-router.get('/detail/:nomor', controller.getDetail);
-router.get('/print/:nomor', controller.getPrintData);
-router.get('/sj-keluar/print/:sjkNomor', controller.getSjKeluarPrintData);
+// Guard hanya untuk menu Maklon Barang (admin). /lookup TIDAK di-guard
+// karena dipakai oleh menu LHK Cetak Mesin (FormLhkMesinCetakView → MaklonLookupModal).
+router.use(verifyToken);
+router.get('/browse', requireAdmin, controller.getBrowse);
+router.get('/detail/:nomor', requireAdmin, controller.getDetail);
+router.get('/print/:nomor', requireAdmin, controller.getPrintData);
+router.get('/sj-keluar/print/:sjkNomor', requireAdmin, controller.getSjKeluarPrintData);
 router.get('/lookup', controller.getLookup);
 
 module.exports = router;
