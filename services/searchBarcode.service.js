@@ -35,6 +35,8 @@ exports.findBarcodeDetail = async (barcode, gdgKode) => {
                     SUM(m.mst_stok_in * m.mst_panjang) - 
                     SUM(m.mst_stok_out * m.mst_panjang), 3
                 ) AS Stok_Sistem,
+                -- Lebar bahan (meter) untuk kolom Stok Sistem
+                COALESCE(NULLIF(m.mst_lebar, 0), b.brg_lebar, 0) AS Lebar,
                 -- Info tambahan untuk verifikasi visual
                 b.brg_satuan AS Satuan,
                 'AVAILABLE' AS status_aktif
@@ -46,7 +48,8 @@ exports.findBarcodeDetail = async (barcode, gdgKode) => {
                 m.mst_brg_kode, 
                 b.brg_nama, 
                 m.mst_gdg_kode,
-                b.brg_satuan
+                b.brg_satuan,
+                b.brg_lebar
             HAVING Stok_Sistem > 0
             LIMIT 1;
         `;
@@ -234,14 +237,16 @@ exports.getAllInventory = async (filters = {}) => {
                     ROUND(
                         SUM(m.mst_stok_in * m.mst_panjang) - 
                         SUM(m.mst_stok_out * m.mst_panjang), 3
-                    ) AS Stok_Sistem
+                    ) AS Stok_Sistem,
+                    COALESCE(NULLIF(m.mst_lebar, 0), b.brg_lebar, 0) AS Lebar
                 FROM tmasterstok_mmt m
                 LEFT JOIN tbarang_mmt b ON m.mst_brg_kode = b.brg_kode
                 GROUP BY 
                     m.mst_barcode, 
                     m.mst_brg_kode, 
                     b.brg_nama, 
-                    m.mst_gdg_kode
+                    m.mst_gdg_kode,
+                    b.brg_lebar
             ) AS subquery
             ${whereClause}
             ORDER BY Nama_Bahan ASC, Barcode ASC;
