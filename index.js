@@ -130,6 +130,7 @@ const allowedOrigins = [
     "https://103.94.238.252",
     "https://mmt.manksi.com",
     "http://mmt.manksi.com",
+    "http://167.71.200.191:3001",
 ];
 
 if (
@@ -148,18 +149,29 @@ if (process.env.ALLOWED_ORIGINS) {
 }
 
 // Folder dan direktori yang dibutuhkan
-app.use("/images", express.static(path.join(process.cwd(), "public", "images")));
+app.use(
+    "/images",
+    express.static(path.join(process.cwd(), "public", "images")),
+);
 app.use("/images", express.static(imageFolderPath));
-app.use("/file-gambar", express.static(path.join(process.cwd(), "public", "images")));
+app.use(
+    "/file-gambar",
+    express.static(path.join(process.cwd(), "public", "images")),
+);
 app.use("/file-gambar", express.static(imageFolderPath));
 
 // Fallback remote media server jika file fisik tidak ada di disk lokal
-const mediaServerUrl = (process.env.MEDIA_SERVER_URL || "https://manksi.com").replace(/\/+$/, "");
+const mediaServerUrl = (
+    process.env.MEDIA_SERVER_URL || "https://manksi.com"
+).replace(/\/+$/, "");
 const mediaFallback = async (req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
     try {
         const remoteUrl = `${mediaServerUrl}${req.baseUrl}${req.path}`;
-        const resp = await fetch(remoteUrl, { method: req.method, signal: AbortSignal.timeout(3000) });
+        const resp = await fetch(remoteUrl, {
+            method: req.method,
+            signal: AbortSignal.timeout(3000),
+        });
         if (resp.ok) {
             const ct = resp.headers.get("content-type");
             if (ct) res.setHeader("Content-Type", ct);
@@ -175,7 +187,11 @@ app.use("/file-gambar", mediaFallback);
 // Proxy image eksternal (misal kaosanofficial / retail)
 app.get(["/api/proxy-image", "/proxy-image"], async (req, res) => {
     const imageUrl = req.query.url;
-    if (!imageUrl || (!imageUrl.startsWith("https://retail.kaosanofficial.com") && !imageUrl.startsWith("http://retail.kaosanofficial.com"))) {
+    if (
+        !imageUrl ||
+        (!imageUrl.startsWith("https://retail.kaosanofficial.com") &&
+            !imageUrl.startsWith("http://retail.kaosanofficial.com"))
+    ) {
         return res.status(400).send("URL tidak valid.");
     }
     try {
