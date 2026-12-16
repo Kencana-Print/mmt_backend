@@ -424,6 +424,10 @@ const getDetailSj = async (startDate, endDate, cab, pendingOnly = false) => {
 const approveSj = async (nomor, kodeGdg) => {
   const conn = await pool.getConnection();
   try {
+    // Trigger tsj_approve meng-UPDATE lalu SELECT tspk. Di REPEATABLE READ, perubahan SPK
+    // oleh transaksi lain memicu error 1020 "Record has changed since last read in table 'tspk'".
+    // SET TRANSACTION tanpa SESSION hanya berlaku untuk transaksi berikutnya.
+    await conn.query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
     await conn.beginTransaction();
 
     const [check] = await conn.query(
