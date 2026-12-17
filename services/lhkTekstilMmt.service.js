@@ -21,6 +21,7 @@ const getAllHeaders = async (startDate, endDate) => {
             
             -- DATA BAHAN
             IFNULL(h.lth_brg_kode, '') AS Kode_bahan,
+            IFNULL(h.lth_barcode, '') AS Barcode,
             b.brg_nama AS nama_Bahan,
             IF(LENGTH(IFNULL(h.lth_brg_kode, '')) > 0, 'Y', 'N') AS Lengkap,
             
